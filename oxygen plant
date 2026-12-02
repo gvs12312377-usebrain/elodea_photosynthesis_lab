@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photosynthesis Oxygen Bubble Lab — Elodea Virtual Experiment</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Clean Teal/Slate Biology Laboratory Backdrop */
+        .lab-room {
+            background: radial-gradient(circle at 48% 18%, #1e3a4c 0%, #132836 58%, #0b1822 100%);
+            position: relative;
+        }
+        /* Stainless Steel Bench Surface */
+        .steel-bench {
+            background: linear-gradient(180deg, #94a3b8 0%, #64748b 14%, #334155 48%, #1e293b 100%);
+            border-top: 3px solid #cbd5e1;
+            box-shadow: inset 0 6px 18px rgba(255,255,255,0.22), 0 -6px 24px rgba(0,0,0,0.45);
+        }
+
+        /* Crisp Glass Apparatus & Water Refraction */
+        .glass-vessel {
+            background: linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 45%, rgba(186,230,253,0.18) 100%);
+            border: 2px solid rgba(224, 242, 254, 0.58);
+            box-shadow: inset 0 0 18px rgba(255,255,255,0.18), 0 14px 28px rgba(0,0,0,0.38);
+            backdrop-filter: blur(2px);
+        }
+        .glass-rim {
+            border: 2px solid rgba(224, 242, 254, 0.72);
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        /* Draggable Apparatus States */
+        .draggable {
+            cursor: grab;
+            transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), filter 0.2s;
+            touch-action: none;
+        }
+        .draggable:hover {
+            transform: translateY(-4px) scale(1.03);
+            filter: drop-shadow(0 12px 18px rgba(0,0,0,0.48));
+        }
+        .draggable.is-dragging {
+            cursor: grabbing;
+            opacity: 0.95;
+            z-index: 9999 !important;
+            transform: scale(1.08);
+            filter: drop-shadow(0 22px 28px rgba(0,0,0,0.62));
+            transition: none;
+        }
+
+        /* Magnetic Drop Zone Outlines */
+        .drop-target-glow {
+            outline: 3px dashed #38bdf8 !important;
+            outline-offset: 6px;
+            background-color: rgba(56, 189, 248, 0.14) !important;
+            animation: zonePulse 1.4s infinite ease-in-out;
+        }
+        .drop-target-hover {
+            outline: 3px solid #22c55e !important;
+            outline-offset: 6px;
+            background-color: rgba(34, 197, 94, 0.24) !important;
+            transform: scale(1.03);
+        }
+        @keyframes zonePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
+            50% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
+        }
+
+        /* Oxygen Bubble Rise Animation */
+        @keyframes oxygenBubbleRise {
+            0% { transform: translateY(0) scale(0.75); opacity: 0.95; }
+            85% { opacity: 0.9; }
+            100% { transform: translateY(var(--rise-dist, -155px)) scale(1.1); opacity: 0; }
+        }
+        .o2-bubble {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffffff 0%, #bae6fd 55%, rgba(56,189,248,0.65) 100%);
+            border: 1px solid rgba(255,255,255,0.85);
+            box-shadow: 0 0 6px rgba(186,230,253,0.7);
+            pointer-events: none;
+            animation: oxygenBubbleRise var(--rise-dur, 1.3s) linear forwards;
+        }
+
+        /* Dissolving Baking Soda Fizz */
+        @keyframes fizzParticle {
+            0% { transform: translateY(0) scale(1); opacity: 0.9; }
+            100% { transform: translateY(55px) scale(0.3); opacity: 0; }
+        }
+        .nahco3-grain {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #f8fafc;
+            pointer-events: none;
+            animation: fizzParticle 0.9s ease-in forwards;
+        }
+
+        /* Lamp Light Beam Cone */
+        @keyframes beamShimmer {
+            0%, 100% { opacity: var(--beam-opacity, 0.45); }
+            50% { opacity: calc(var(--beam-opacity, 0.45) * 1.18); }
+        }
+        .lamp-beam {
+            animation: beamShimmer 2s infinite ease-in-out;
+        }
+
+        /* Bunsen Burner & Relit Splint Flame Flicker */
+        @keyframes flameFlicker {
+            0%, 100% { transform: scale(1) rotate(-2deg); }
+            33% { transform: scale(1.08, 1.15) rotate(2deg); }
+            66% { transform: scale(0.95, 1.05) rotate(-1deg); }
+        }
+        .flame-anim {
+            animation: flameFlicker 0.25s infinite ease-in-out;
+            transform-origin: bottom center;
+        }
+
+        /* Glowing Ember Pulse */
+        @keyframes emberGlow {
+            0%, 100% { box-shadow: 0 0 8px #ef4444, 0 0 14px #f97316; transform: scale(1); }
+            50% { box-shadow: 0 0 14px #fb923c, 0 0 22px #ef4444; transform: scale(1.18); }
+        }
+        .ember-dot {
+            animation: emberGlow 0.7s infinite ease-in-out;
+        }
+
+        /* Floating Visual Cue Badge */
+        @keyframes floatCue {
+            0% { transform: translateY(8px) scale(0.85); opacity: 0; }
+            20% { transform: translateY(0) scale(1.05); opacity: 1; }
+            80% { transform: translateY(-10px) scale(1); opacity: 1; }
+            100% { transform: translateY(-22px) scale(0.9); opacity: 0; }
+        }
+        .cue-pill {
+            animation: floatCue 1.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- TOP LABORATORY HEADER -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 z-30 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300 shadow-inner">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                    Photosynthesis Oxygen Bubble Lab (Elodea)
+                    <span class="hidden md:inline-block text-xs font-medium px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-400/30">Interactive Virtual Lab</span>
+                </h1>
+                <p class="text-xs text-slate-400">Drag &amp; drop apparatus, vary light &amp; CO₂ limiting factors, and test trapped O₂ gas</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Web Audio Mute/Unmute Toggle -->
+            <button type="button" id="muteBtn" onclick="toggleAudio()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer">
+                <span id="muteIcon">🔊</span>
+                <span class="hidden sm:inline" id="muteLabel">Sound: ON</span>
+            </button>
+
+            <!-- Reset Lab Button -->
+            <button type="button" onclick="resetLab()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-xs font-semibold text-rose-300 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Reset Lab</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN SPLIT WORKSPACE -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- LEFT/CENTER: 2D VIRTUAL BIOLOGY BENCH -->
+        <section id="labArena" class="lab-room flex-1 relative flex flex-col justify-between min-h-[580px] lg:min-h-0 overflow-hidden select-none">
+
+            <!-- Top Guidance Banner & Live Sensor Telemetry -->
+            <div class="p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 z-30 pointer-events-none">
+                <div class="pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-teal-400/45 rounded-2xl px-4 py-2.5 shadow-xl flex items-center gap-3 max-w-xl">
+                    <span class="flex h-3 w-3 relative shrink-0">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-teal-400"></span>
+                    </span>
+                    <p id="bannerPrompt" class="text-xs sm:text-sm font-medium text-teal-100">
+                        Stage 1A: Drag the <strong class="text-sky-300">Large Glass Beaker</strong> onto the central <strong class="text-amber-300">Workbench Mat</strong>.
+                    </p>
+                </div>
+
+                <!-- Real-Time Telemetry Pill -->
+                <div class="pointer-events-auto flex items-center gap-2.5 sm:gap-3 bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3.5 py-2 shadow-lg mono text-xs">
+                    <div class="flex items-center gap-1 pr-2 border-r border-slate-700" title="Lamp Distance & Light Intensity">
+                        <span class="text-amber-400">💡</span>
+                        <span id="telLight" class="text-amber-200 font-bold">OFF</span>
+                    </div>
+                    <div class="flex items-center gap-1 pr-2 border-r border-slate-700" title="Dissolved Sodium Bicarbonate (CO2)">
+                        <span class="text-sky-400">🫧</span>
+                        <span id="telCo2" class="text-sky-300 font-bold">0g NaHCO₃</span>
+                    </div>
+                    <div class="flex items-center gap-1 pr-2 border-r border-slate-700" title="Oxygen Bubble Production Rate">
+                        <span class="text-emerald-400">⚡</span>
+                        <span id="telRate" class="text-emerald-300 font-bold">0 bpm</span>
+                    </div>
+                    <div class="flex items-center gap-1" title="Collected O2 Gas Volume">
+                        <span class="text-teal-300">🧪</span>
+                        <span id="telGas" class="text-white font-bold">0.0 mL O₂</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Floating Visual Action Cues -->
+            <div id="cueLayer" class="pointer-events-none absolute inset-0 z-40 overflow-hidden"></div>
+
+            <!-- MAIN BENCH APPARATUS AREA -->
+            <div class="relative flex-1 w-full max-w-6xl mx-auto flex items-end justify-between px-3 sm:px-8 pb-6 pt-16 z-10">
+
+                <!-- LEFT SIDE: SLIDING BENCH LAMP ON METRIC RULER TRACK -->
+                <div id="lampTrackZone" class="relative flex flex-col justify-end h-80 w-56 sm:w-72 shrink-0">
+                    <!-- Sliding Lamp Fixture (Position updates smoothly along 10cm..50cm ruler) -->
+                    <div id="slidingLamp" style="left: 42%;" class="absolute bottom-9 -translate-x-1/2 z-20 flex flex-col items-center transition-[left] duration-150">
+                        <!-- Lamp Head Aimed Right Toward Beaker -->
+                        <div class="relative flex items-center">
+                            <!-- Lamp Housing -->
+                            <div class="bg-slate-800 border-2 border-slate-500 rounded-2xl p-2.5 shadow-2xl flex flex-col items-center w-28">
+                                <span class="text-[9px] font-bold uppercase tracking-wider text-slate-300 mb-1">Bench Lamp</span>
+                                <div class="flex items-center gap-2">
+                                    <div id="lampBulbGlow" class="w-8 h-8 rounded-full bg-slate-700 border-2 border-slate-500 flex items-center justify-center text-base transition-all">
+                                        💡
+                                    </div>
+                                    <button type="button" id="lampPowerBtn" onclick="toggleLampPower()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-extrabold border border-slate-500 transition cursor-pointer">
+                                        OFF
+                                    </button>
+                                </div>
+                                <span id="lampDistTag" class="mt-1 mono text-[10px] font-bold text-amber-300">30 cm</span>
+                            </div>
+
+                            <!-- Light Cone Directed Right Toward Beaker (pointer-events-none) -->
+                            <div id="lampLightCone" class="hidden pointer-events-none absolute left-24 -top-8 w-80 h-56 bg-gradient-to-r from-amber-300/60 via-yellow-200/25 to-transparent lamp-beam" style="clip-path: polygon(0% 32%, 100% 0%, 100% 100%, 0% 68%);"></div>
+                        </div>
+                        <!-- Lamp Stand Neck -->
+                        <div class="w-3 h-14 bg-gradient-to-r from-slate-600 via-slate-400 to-slate-600 border-x border-slate-700"></div>
+                        <div class="w-16 h-3 bg-slate-800 border border-slate-500 rounded-t-md"></div>
+                    </div>
+
+                    <!-- Metric Ruler Track (50 cm on left to 10 cm near beaker on right) -->
+                    <div class="w-full bg-amber-200/95 text-slate-900 border-2 border-amber-500 rounded-lg px-2 py-1 shadow-lg z-10">
+                        <div class="flex justify-between items-center text-[9px] mono font-extrabold px-1">
+                            <span>50cm</span>
+                            <span>40cm</span>
+                            <span>30cm</span>
+                            <span>20cm</span>
+                            <span>10cm</span>
+                        </div>
+                        <input type="range" id="lampDistanceSlider" min="10" max="50" step="5" value="30" oninput="setLampDistance(this.value)" class="w-full h-1.5 accent-amber-600 cursor-pointer" title="Slide lamp distance (10cm - 50cm)">
+                    </div>
+                    <span class="mt-1.5 text-center text-[11px] font-semibold text-slate-300 bg-slate-900/75 px-2.5 py-0.5 rounded-full border border-slate-700">Light Distance Track</span>
+                </div>
+
+                <!-- CENTER: WORKBENCH MAT & UNDERWATER PHOTOSYNTHESIS ASSEMBLY -->
+                <div id="centerAssemblyCol" class="relative flex flex-col items-center justify-end h-80 w-56 sm:w-64 shrink-0">
+
+                    <!-- Central Workbench Mat Drop Zone -->
+                    <div id="workbenchMatZone" class="relative flex flex-col items-center justify-end w-52 min-h-[245px] rounded-2xl p-2 transition-all">
+
+                        <!-- Slot for Beaker + Submerged Elodea + Funnel + Inverted Test Tube -->
+                        <div id="beakerStandSlot" class="relative flex flex-col items-center justify-end w-full min-h-[215px]">
+                            <span id="matPlaceholder" class="text-xs font-medium text-slate-400 border border-dashed border-slate-500 rounded-xl px-4 py-8 text-center">
+                                Drop Large Beaker Here
+                            </span>
+                        </div>
+
+                        <!-- Rubber Workbench Mat Base -->
+                        <div class="w-44 h-4 bg-teal-950 border-2 border-teal-600/70 rounded-lg shadow-xl flex items-center justify-center mt-0.5">
+                            <span class="text-[8px] mono font-bold text-teal-300 tracking-widest uppercase">WORKBENCH MAT</span>
+                        </div>
+                    </div>
+                    <span class="mt-1.5 text-[11px] font-semibold text-slate-300 bg-slate-900/75 px-3 py-0.5 rounded-full border border-slate-700">Photosynthesis Apparatus</span>
+                </div>
+
+                <!-- RIGHT SIDE: APPARATUS SHELF & STAGE 4 OXYGEN SPLINT TEST STATION -->
+                <div id="shelfAndBurnerCol" class="relative flex flex-col items-center justify-end h-80 w-56 sm:w-64 shrink-0">
+
+                    <!-- Stage 4 Glowing Splint Test Station (Revealed once O2 gas fills test tube) -->
+                    <div id="splintTestStation" class="hidden mb-3 w-full bg-slate-900/90 border border-amber-500/40 rounded-2xl p-2.5 shadow-xl flex flex-col items-center">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">Stage 4: Oxygen Splint Test</div>
+                        <div class="flex items-end justify-around w-full gap-2">
+                            <!-- Spirit / Bunsen Burner Drop Zone -->
+                            <div id="burnerDropZone" class="flex flex-col items-center p-1.5 rounded-xl transition-all">
+                                <div class="relative flex flex-col items-center">
+                                    <!-- Burner Flame -->
+                                    <div id="burnerFlame" class="w-5 h-7 rounded-full bg-gradient-to-t from-sky-500 via-amber-300 to-yellow-100 flame-anim shadow-[0_0_16px_#f59e0b] -mb-1"></div>
+                                    <!-- Wick Neck -->
+                                    <div class="w-2.5 h-2 bg-slate-300 rounded-t-sm"></div>
+                                    <!-- Alcohol Burner Glass Base -->
+                                    <div class="w-12 h-9 rounded-t-xl rounded-b-md bg-sky-200/30 border border-sky-300/60 flex items-center justify-center">
+                                        <span class="text-[7px] font-bold text-slate-200">BURNER</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Draggable Wooden Splint -->
+                            <div id="woodenSplint" data-draggable="splint" class="draggable flex flex-col items-center p-2 rounded-xl bg-slate-800/80 border border-slate-600" title="Drag splint to Bunsen burner, then into test tube">
+                                <div class="relative flex items-center h-8">
+                                    <!-- Wooden Stick -->
+                                    <div class="w-16 h-2 bg-amber-300 border border-amber-600 rounded-l-sm"></div>
+                                    <!-- Splint Tip (Unlit -> Glowing Red Ember -> Relit Bright Flame!) -->
+                                    <div id="splintTipUnlit" class="w-2.5 h-2.5 bg-amber-900 rounded-r-sm"></div>
+                                    <div id="splintTipEmber" class="hidden w-3 h-3 rounded-full bg-red-500 ember-dot -ml-1"></div>
+                                    <div id="splintTipRelitFlame" class="hidden w-6 h-8 rounded-full bg-gradient-to-t from-amber-500 via-yellow-200 to-white flame-anim shadow-[0_0_24px_#fef08a] -ml-2 -mt-4"></div>
+                                </div>
+                                <span id="splintLabel" class="mt-1 text-[10px] font-bold text-amber-200">Wooden Splint</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Apparatus Shelf Items (Stages 1 & 2) -->
+                    <div id="apparatusShelf" class="grid grid-cols-2 gap-2 items-end justify-items-center mb-2 w-full">
+
+                        <!-- 1. Large Glass Beaker (Draggable in Stage 1A) -->
+                        <div id="beakerShelfWrap" class="flex flex-col items-center z-20">
+                            <div id="mainBeaker" data-draggable="beaker" class="draggable relative w-36 h-40 rounded-b-2xl glass-vessel flex flex-col justify-end overflow-hidden" title="Drag Beaker to Workbench Mat">
+                                <div class="glass-rim w-full h-2 absolute top-0 left-0"></div>
+                                <!-- Volumetric Markings -->
+                                <div class="absolute left-1.5 top-5 bottom-4 flex flex-col justify-between text-[7px] mono text-white/60 pointer-events-none z-20">
+                                    <span>500ml -</span>
+                                    <span>400ml -</span>
+                                    <span>300ml -</span>
+                                    <span>200ml -</span>
+                                </div>
+
+                                <!-- Water Inside Beaker -->
+                                <div id="beakerWaterFill" class="w-full h-0 transition-all duration-1000 relative flex items-end justify-center" style="background-color: rgba(56, 189, 248, 0.34);">
+                                    <!-- Water Surface Meniscus Line -->
+                                    <div class="absolute top-0 inset-x-0 h-1 bg-sky-200/70"></div>
+                                    <!-- Dissolving Baking Soda Particles Layer -->
+                                    <div id="fizzLayer" class="absolute inset-0 overflow-hidden pointer-events-none z-20"></div>
+                                    <!-- Rising Oxygen Bubbles Layer -->
+                                    <div id="bubbleLayer" class="absolute inset-0 overflow-visible pointer-events-none z-30"></div>
+
+                                    <!-- Submerged Apparatus Stack inside Beaker -->
+                                    <div id="beakerSubmergedStack" class="relative w-full h-full flex flex-col items-center justify-end pb-1">
+                                        <!-- Inverted Test Tube Slot (Top of Funnel Stem) -->
+                                        <div id="tubeOnFunnelSlot" class="relative z-20 flex flex-col items-center -mb-3"></div>
+                                        <!-- Inverted Funnel Slot (Covers Elodea) -->
+                                        <div id="funnelInBeakerSlot" class="relative z-10 flex flex-col items-center -mb-14"></div>
+                                        <!-- Elodea Sprig Slot (Bottom of Beaker) -->
+                                        <div id="elodeaInBeakerSlot" class="relative z-0 flex flex-col items-center"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <span id="beakerShelfLabel" class="mt-1 text-[10px] font-semibold text-slate-300">500mL Beaker</span>
+                        </div>
+
+                        <!-- Right Column of Shelf: Pitcher, Elodea, Funnel, Test Tube, Baking Soda -->
+                        <div class="flex flex-col items-center gap-1.5">
+                            <!-- Water Pitcher (Stage 1B) -->
+                            <div id="pitcherItem" data-draggable="pitcher" class="draggable flex items-center gap-1.5 bg-slate-800/85 border border-slate-600 rounded-xl px-2 py-1" title="Drag over Beaker to fill with water">
+                                <svg width="26" height="28" viewBox="0 0 54 62">
+                                    <path d="M 38 18 C 50 18, 50 44, 38 44" fill="none" stroke="#93c5fd" stroke-width="4"/>
+                                    <path d="M 8 12 L 14 56 L 38 56 L 42 12 Z" fill="rgba(186,230,253,0.3)" stroke="#bae6fd" stroke-width="2.5"/>
+                                    <polygon points="11,26 14,55 38,55 40,26" fill="rgba(56,189,248,0.75)"/>
+                                </svg>
+                                <span class="text-[10px] font-bold text-sky-300">Water Pitcher</span>
+                            </div>
+
+                            <!-- Fresh Elodea (Hydrilla) Aquatic Plant Sprig (Stage 1C) -->
+                            <div id="elodeaItem" data-draggable="elodea" class="draggable flex flex-col items-center p-1" title="Drag Elodea sprig into water beaker">
+                                <svg width="64" height="58" viewBox="0 0 64 58">
+                                    <!-- Main Green Stem (Cut end at top so bubbles stream upward!) -->
+                                    <path d="M 32 52 L 32 8" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+                                    <!-- Fresh Cut Top Tip -->
+                                    <ellipse cx="32" cy="8" rx="2.5" ry="1.5" fill="#bef264"/>
+                                    <!-- Whorls of Elodea Aquatic Leaves -->
+                                    <g fill="#22c55e" stroke="#14532d" stroke-width="1">
+                                        <ellipse cx="21" cy="44" rx="10" ry="3.5" transform="rotate(-18 21 44)"/>
+                                        <ellipse cx="43" cy="44" rx="10" ry="3.5" transform="rotate(18 43 44)"/>
+                                        <ellipse cx="20" cy="33" rx="11" ry="3.5" transform="rotate(-22 20 33)"/>
+                                        <ellipse cx="44" cy="33" rx="11" ry="3.5" transform="rotate(22 44 33)"/>
+                                        <ellipse cx="21" cy="22" rx="10" ry="3.5" transform="rotate(-25 21 22)"/>
+                                        <ellipse cx="43" cy="22" rx="10" ry="3.5" transform="rotate(25 43 22)"/>
+                                        <ellipse cx="24" cy="13" rx="8" ry="3" transform="rotate(-30 24 13)"/>
+                                        <ellipse cx="40" cy="13" rx="8" ry="3" transform="rotate(30 40 13)"/>
+                                    </g>
+                                </svg>
+                                <span id="elodeaLabel" class="text-[10px] font-bold text-emerald-300">Elodea Plant</span>
+                            </div>
+
+                            <!-- Inverted Glass Funnel (Stage 1D) -->
+                            <div id="funnelItem" data-draggable="funnel" class="draggable flex flex-col items-center p-1" title="Drag Inverted Funnel over Elodea">
+                                <svg width="76" height="64" viewBox="0 0 76 64">
+                                    <!-- Narrow Vertical Stem -->
+                                    <rect x="33" y="2" width="10" height="24" fill="rgba(224,242,254,0.28)" stroke="#bae6fd" stroke-width="1.8"/>
+                                    <!-- Wide Conical Bell -->
+                                    <polygon points="33,26 43,26 70,60 6,60" fill="rgba(224,242,254,0.22)" stroke="#bae6fd" stroke-width="1.8"/>
+                                </svg>
+                                <span id="funnelLabel" class="text-[10px] font-bold text-sky-200">Glass Funnel</span>
+                            </div>
+
+                            <!-- Water-Filled Inverted Test Tube (Stage 1E) -->
+                            <div id="testTubeItem" data-draggable="testTube" class="draggable flex flex-col items-center p-1" title="Drag Water-Filled Test Tube onto Funnel Stem">
+                                <div id="testTubeBody" class="relative w-8 h-24 rounded-t-full glass-vessel overflow-hidden flex flex-col justify-between">
+                                    <!-- Collected Oxygen Gas Pocket at Closed Top (Expands downward as O2 accumulates!) -->
+                                    <div id="tubeGasPocket" class="w-full h-0 bg-amber-100/20 border-b-2 border-dashed border-amber-300/80 transition-all duration-300 flex items-center justify-center overflow-hidden">
+                                        <span class="text-[7px] font-extrabold text-amber-200 tracking-tighter">O₂ GAS</span>
+                                    </div>
+                                    <!-- Water Column Inside Inverted Tube -->
+                                    <div id="tubeWaterColumn" class="w-full flex-1 bg-sky-400/55 transition-all duration-300"></div>
+                                    <!-- Target Gas Collection Graduation Mark -->
+                                    <div class="absolute top-12 inset-x-0 border-t border-rose-400/90 pointer-events-none flex justify-end pr-0.5">
+                                        <span class="text-[6px] mono font-bold text-rose-300">5mL</span>
+                                    </div>
+                                </div>
+                                <span id="testTubeLabel" class="mt-0.5 text-[10px] font-bold text-sky-300">Water-Filled Tube</span>
+                            </div>
+
+                            <!-- Sodium Bicarbonate (NaHCO3 / Baking Soda) Jar (Stage 2) -->
+                            <div id="bakingSodaItem" data-draggable="bakingSoda" class="draggable flex items-center gap-1.5 bg-slate-800/90 border border-slate-600 rounded-xl px-2.5 py-1.5 shadow-md" title="Drag over beaker to dissolve CO2 source">
+                                <div class="w-6 h-7 rounded bg-white border border-slate-300 flex flex-col items-center justify-center">
+                                    <span class="text-[7px] font-black text-sky-800 leading-none">NaHCO₃</span>
+                                </div>
+                                <div class="text-left">
+                                    <div class="text-[10px] font-bold text-white leading-tight">Baking Soda</div>
+                                    <div id="scoopCountTag" class="text-[9px] text-sky-300">0g dissolved</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-semibold text-slate-300 bg-slate-900/75 px-3 py-0.5 rounded-full border border-slate-700">Apparatus &amp; Reagents</span>
+                </div>
+            </div>
+
+            <!-- Stainless Steel Lab Bench Tabletop -->
+            <div class="steel-bench h-11 w-full z-0"></div>
+        </section>
+
+        <!-- RIGHT SIDEBAR: LAB NOTEBOOK, STOPWATCH, DATA TABLE & GRAPH -->
+        <aside class="w-full lg:w-[410px] bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col justify-between p-4 sm:p-5 z-20 shadow-2xl overflow-y-auto max-h-[50vh] lg:max-h-screen">
+            <div class="space-y-4">
+                <!-- Header & Progress -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                            <span>📓</span> Lab Notebook &amp; Telemetry
+                        </h2>
+                        <span id="stageBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-500/20 text-teal-300 border border-teal-400/30">
+                            Stage 1 of 5
+                        </span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="progressBar" class="h-full bg-gradient-to-r from-teal-400 to-emerald-400 transition-all duration-500" style="width: 14%;"></div>
+                    </div>
+                </div>
+
+                <!-- 5-Stage Procedure Checklist -->
+                <div id="stageChecklist" class="space-y-1.5"></div>
+
+                <!-- STAGE 2 & 3 INTERACTIVE EXPERIMENT CONTROLS (CO2 Scoops, Lamp Distance, Stopwatch, Data Logger) -->
+                <div id="experimentControlsBox" class="hidden bg-slate-800/90 border border-teal-500/40 rounded-2xl p-3.5 space-y-3 shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-teal-300">🎛️ Limiting Factor Controls</span>
+                        <span id="limitingFactorBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Turn Lamp ON</span>
+                    </div>
+
+                    <!-- CO2 Baking Soda Scoop Controls -->
+                    <div class="flex items-center justify-between bg-slate-900/80 border border-slate-700 rounded-xl p-2">
+                        <div>
+                            <div class="text-xs font-bold text-white">Dissolved NaHCO₃ (CO₂)</div>
+                            <div class="text-[10px] text-slate-400">Range: 0g – 3g (1g per scoop)</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="adjustBakingSoda(-1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-600 cursor-pointer">−</button>
+                            <span id="co2GramVal" class="mono text-xs font-extrabold text-sky-300 w-7 text-center">0g</span>
+                            <button type="button" onclick="adjustBakingSoda(1)" class="w-7 h-7 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Built-In Digital Stopwatch & Fast-Forward Counter -->
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-300">⏱️ Bubble Counter Stopwatch</span>
+                            <span id="stopwatchTime" class="mono text-sm font-extrabold text-emerald-400">00:00.0</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-400">
+                            <span>Counted Bubbles: <strong id="countedBubblesVal" class="text-white mono">0</strong></span>
+                            <span>Est. Rate: <strong id="measuredBpmVal" class="text-teal-300 mono">0 bpm</strong></span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="swStartBtn" onclick="toggleStopwatch()" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer">Start</button>
+                            <button type="button" onclick="resetStopwatch()" class="py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-[11px] cursor-pointer">Reset</button>
+                            <button type="button" onclick="fastForward15Sec()" class="py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] cursor-pointer" title="Simulate 15 seconds of bubble counting & gas collection">⏩ 15s Count</button>
+                        </div>
+                    </div>
+
+                    <!-- Log Data Point Button & Live SVG Rate Graph -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-300">📊 Recorded Trials &amp; Rate Graph</span>
+                            <button type="button" onclick="logTrialData()" class="px-2.5 py-1 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-[11px] cursor-pointer">
+                                + Log Reading
+                            </button>
+                        </div>
+
+                        <!-- Live SVG Scatter/Line Graph (Rate vs Distance) -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2">
+                            <svg id="rateGraphSvg" width="100%" height="92" viewBox="0 0 320 92" class="overflow-visible">
+                                <!-- Axes -->
+                                <line x1="32" y1="8" x2="32" y2="74" stroke="#475569" stroke-width="1.2"/>
+                                <line x1="32" y1="74" x2="308" y2="74" stroke="#475569" stroke-width="1.2"/>
+                                <text x="4" y="14" fill="#94a3b8" font-size="8" font-family="JetBrains Mono">120</text>
+                                <text x="10" y="44" fill="#94a3b8" font-size="8" font-family="JetBrains Mono">60</text>
+                                <text x="16" y="74" fill="#94a3b8" font-size="8" font-family="JetBrains Mono">0</text>
+                                <text x="32" y="86" fill="#94a3b8" font-size="8" font-family="JetBrains Mono">10cm</text>
+                                <text x="158" y="86" fill="#94a3b8" font-size="8" font-family="JetBrains Mono">30cm</text>
+                                <text x="282" y="86" fill="#94a3b8" font-size="8" font-family="JetBrains Mono">50cm</text>
+                                <polyline id="graphPolyline" fill="none" stroke="#2dd4bf" stroke-width="2" points=""/>
+                                <g id="graphDots"></g>
+                            </svg>
+                        </div>
+
+                        <!-- Compact Data Table -->
+                        <div class="max-h-24 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/80">
+                            <table class="w-full text-[10px] mono text-left">
+                                <thead class="bg-slate-800/90 text-slate-300 sticky top-0">
+                                    <tr>
+                                        <th class="px-2 py-1">Dist</th>
+                                        <th class="px-2 py-1">NaHCO₃</th>
+                                        <th class="px-2 py-1">Rate (bpm)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dataTableBody" class="divide-y divide-slate-800 text-slate-300">
+                                    <tr><td colspan="3" class="px-2 py-1.5 text-center text-slate-500 font-sans">No readings logged yet</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scientific Explanation Card -->
+                <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3.5 shadow-inner">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">
+                        <span>🌿</span>
+                        <span>Why Are We Doing This?</span>
+                    </div>
+                    <p id="whyExplanationText" class="text-xs text-slate-300 leading-relaxed">
+                        Submerging an aquatic plant like Elodea (Hydrilla) inside an inverted funnel and water-filled test tube traps the gas bubbles released during photosynthesis so we can measure the reaction rate and test the gas!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Accessible Quick-Action Button (1-Click Alternative to Dragging) -->
+            <div class="mt-4">
+                <button type="button" id="quickStepBtn" onclick="triggerQuickAction()" class="w-full py-2.5 px-4 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/50 text-teal-200 font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer">
+                    <span>⚡</span> <span id="quickStepLabel">Place Beaker on Mat</span>
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- STAGE 5: CONCLUSION & 3-QUESTION MASTERY QUIZ MODAL -->
+    <div id="quizModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border-2 border-emerald-500/50 rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl my-auto">
+            <div class="flex items-center justify-between mb-3">
+                <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-bold">
+                    🏆 Stage 5: Experiment Conclusion &amp; Mastery Check
+                </span>
+                <button type="button" onclick="closeQuizModal()" class="text-slate-400 hover:text-white font-bold text-sm cursor-pointer">✕</button>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-extrabold text-white mb-1.5">Photosynthesis &amp; Oxygen Evolution Confirmed!</h3>
+            <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+                Your glowing wooden splint burst into a bright flame inside the test tube—confirming that submerged <strong>Elodea</strong> releases pure <strong>Oxygen ($\text{O}_2$)</strong> gas during photosynthesis:
+                <span class="block mt-1 mono text-[11px] text-emerald-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800 text-center">6CO₂ + 6H₂O —(Light &amp; Chlorophyll)→ C₆H₁₂O₆ + 6O₂↑</span>
+            </p>
+
+            <!-- 3 Interactive Mastery Questions -->
+            <div class="space-y-3.5 mb-5 max-h-[50vh] overflow-y-auto pr-1">
+                <!-- Question 1 -->
+                <div class="bg-slate-800/75 border border-slate-700 rounded-2xl p-3.5">
+                    <p class="text-xs font-bold text-white mb-2">1. Why did moving the lamp closer (from 40 cm to 10 cm) increase the oxygen bubble rate?</p>
+                    <div class="space-y-1.5" id="q1Choices">
+                        <button type="button" onclick="checkQuiz(1, this, true)" class="w-full text-left text-xs p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">A) Light intensity follows an inverse-square relationship, providing more photons for photosynthesis</button>
+                        <button type="button" onclick="checkQuiz(1, this, false)" class="w-full text-left text-xs p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">B) Closer light boils the water into steam bubbles</button>
+                        <button type="button" onclick="checkQuiz(1, this, false)" class="w-full text-left text-xs p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">C) Light converts sodium bicarbonate directly into oxygen without the plant</button>
+                    </div>
+                    <p id="q1Msg" class="hidden mt-1.5 text-[11px] font-semibold"></p>
+                </div>
+
+                <!-- Question 2 -->
+                <div class="bg-slate-800/75 border border-slate-700 rounded-2xl p-3.5">
+                    <p class="text-xs font-bold text-white mb-2">2. Why do we dissolve sodium bicarbonate ($\text{NaHCO}_3$) in the water?</p>
+                    <div class="space-y-1.5" id="q2Choices">
+                        <button type="button" onclick="checkQuiz(2, this, false)" class="w-full text-left text-xs p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">A) To prevent the Elodea leaves from freezing</button>
+                        <button type="button" onclick="checkQuiz(2, this, true)" class="w-full text-left text-xs p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">B) To supply dissolved Carbon Dioxide ($\text{CO}_2$) so $\text{CO}_2$ doesn't limit the rate of photosynthesis</button>
+                        <button type="button" onclick="checkQuiz(2, this, false)" class="w-full text-left text-xs p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">C) To absorb oxygen gas so bubbles disappear</button>
+                    </div>
+                    <p id="q2Msg" class="hidden mt-1.5 text-[11px] font-semibold"></p>
+                </div>
+
+                <!-- Question 3 -->
+                <div class="bg-slate-800/75 border border-slate-700 rounded-2xl p-3.5">
+                    <p class="text-xs font-bold text-white mb-2">3. What happens when a glowing wooden splint is inserted into the gas collected from Elodea?</p>
+                    <div class="space-y-1.5" id="q3Choices">
+                        <button type="button" onclick="checkQuiz(3, this, false)" class="w-full text-left text-xs p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">A) The glowing ember goes out immediately (indicating $\text{CO}_2$)</button>
+                        <button type="button" onclick="checkQuiz(3, this, true)" class="w-full text-left text-xs p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">B) The glowing ember bursts back into a bright flame, confirming pure Oxygen ($\text{O}_2$)</button>
+                        <button type="button" onclick="checkQuiz(3, this, false)" class="w-full text-left text-xs p-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">C) The water turns bright purple</button>
+                    </div>
+                    <p id="q3Msg" class="hidden mt-1.5 text-[11px] font-semibold"></p>
+                </div>
+            </div>
+
+            <!-- Completion Certificate Badge (Appears when all 3 questions are answered correctly) -->
+            <div id="certificateBanner" class="hidden mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-amber-500/20 border border-emerald-400/60 text-center">
+                <div class="text-sm font-extrabold text-emerald-300">🎖️ Certified Plant Physiologist Badge Earned!</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">You mastered limiting factors and verified photosynthetic oxygen evolution.</div>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="button" onclick="closeQuizModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                    Back to Lab Bench
+                </button>
+                <button type="button" onclick="resetLab()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+                    Run Experiment Again
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * PHOTOSYNTHESIS OXYGEN BUBBLE VIRTUAL LAB ENGINE
+         * Real-time physics calculation of photosynthesis rate using inverse-square light intensity
+         * and Michaelis-Menten CO2 limiting-factor saturation, animated oxygen bubble detachment,
+         * gas displacement inside an inverted test tube, and the glowing splint oxygen test.
+         */
+
+        const lab = {
+            stage: 1,                  // 1 to 5
+            subStep: 'place_beaker',
+            co2Grams: 0,               // 0 to 3g NaHCO3
+            lampOn: false,
+            lampDistanceCm: 30,        // 10cm to 50cm
+            gasCollectedMl: 0,         // 0.0 to 5.0 mL O2
+            targetGasMl: 5.0,
+            splintLitEmber: false,
+            splintRelitSuccess: false,
+            audioEnabled: true,
+            isBusy: false,
+            stopwatchRunning: false,
+            stopwatchSec: 0,
+            countedBubbles: 0,
+            trials: [],
+            quizSolved: { 1: false, 2: false, 3: false }
+        };
+
+        const STAGE_DEFS = [
+            {
+                id: 1,
+                title: "1. Assemble Underwater Apparatus",
+                short: "Place beaker, fill water, submerge Elodea, funnel, and water-filled tube.",
+                why: "Submerging an aquatic plant like Elodea (Hydrilla) inside an inverted funnel and water-filled test tube traps the gas bubbles released during photosynthesis so we can measure the reaction rate and test the gas!"
+            },
+            {
+                id: 2,
+                title: "2. Dissolve CO₂ Source (NaHCO₃)",
+                short: "Add scoops of baking soda (sodium bicarbonate) to supply dissolved CO₂.",
+                why: "Photosynthesis requires Carbon Dioxide (CO₂). Dissolving sodium bicarbonate (NaHCO₃) in water releases dissolved bicarbonate/CO₂ ions so carbon availability doesn't bottleneck the plant."
+            },
+            {
+                id: 3,
+                title: "3. Vary Lamp & Measure Bubble Rate",
+                short: "Turn on lamp, slide along ruler (10–50cm), count bubbles & collect 5mL O₂.",
+                why: "Light intensity decreases with the square of distance (I ∝ 1/d²). Moving the lamp closer boosts light-dependent reactions until CO₂ or enzymatic capacity becomes the limiting factor!"
+            },
+            {
+                id: 4,
+                title: "4. Glowing Splint Oxygen Test",
+                short: "Light the wooden splint to a glowing ember and insert into the trapped gas.",
+                why: "Oxygen supports combustion. A glowing wooden ember placed in concentrated Oxygen (O₂) immediately reignites into a bright yellow-white flame with a soft 'pop'!"
+            },
+            {
+                id: 5,
+                title: "5. Conclusion & Mastery Quiz",
+                short: "Complete the 3-question check on limiting factors and oxygen evolution.",
+                why: "Combining light energy, water, and carbon dioxide inside chloroplasts produces glucose for plant growth and releases oxygen gas as a life-sustaining byproduct."
+            }
+        ];
+
+        // --- WEB AUDIO API SYNTHESIZED SOUND EFFECTS ---
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playLabSound(type, x = window.innerWidth / 2, y = window.innerHeight / 2) {
+            const cueMap = {
+                grab: "🖐️ Grabbed",
+                drop: "✨ Placed",
+                pour: "💧 Filled H₂O",
+                fizz: "🫧 +1g NaHCO₃",
+                switch: "💡 Lamp Toggled",
+                ember: "🔥 Glowing Ember",
+                whoosh: "💥 O₂ Flame Burst!",
+                success: "🎉 Complete!"
+            };
+            if (cueMap[type]) showVisualCue(cueMap[type], x, y);
+
+            if (!lab.audioEnabled) return;
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            if (type === 'grab') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            } else if (type === 'drop' || type === 'pour') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(380, now);
+                osc.frequency.exponentialRampToValueAtTime(640, now + 0.14);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'bubble') {
+                osc.type = 'sine';
+                const baseF = 720 + Math.random() * 240;
+                osc.frequency.setValueAtTime(baseF, now);
+                osc.frequency.exponentialRampToValueAtTime(baseF * 1.45, now + 0.06);
+                gain.gain.setValueAtTime(0.025, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+                osc.start(now);
+                osc.stop(now + 0.065);
+            } else if (type === 'switch' || type === 'fizz') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(660, now);
+                gain.gain.setValueAtTime(0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                osc.start(now);
+                osc.stop(now + 0.06);
+            } else if (type === 'ember') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.exponentialRampToValueAtTime(480, now + 0.18);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            } else if (type === 'whoosh' || type === 'success') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                osc.start(now);
+                osc.stop(now + 0.38);
+            }
+        }
+
+        function showVisualCue(text, x, y) {
+            const layer = document.getElementById('cueLayer');
+            const pill = document.createElement('div');
+            pill.className = 'cue-pill fixed px-2.5 py-1 rounded-full bg-slate-900/90 border border-teal-400/50 text-teal-200 text-xs font-bold shadow-lg pointer-events-none z-50';
+            pill.style.left = Math.min(Math.max(20, x - 35), window.innerWidth - 125) + 'px';
+            pill.style.top = Math.min(Math.max(60, y - 35), window.innerHeight - 60) + 'px';
+            pill.textContent = text;
+            layer.appendChild(pill);
+            setTimeout(() => pill.remove(), 1200);
+        }
+
+        function toggleAudio() {
+            lab.audioEnabled = !lab.audioEnabled;
+            document.getElementById('muteIcon').textContent = lab.audioEnabled ? '🔊' : '🔇';
+            document.getElementById('muteLabel').textContent = lab.audioEnabled ? 'Sound: ON' : 'Sound: OFF';
+        }
+
+        // --- REAL-TIME PHOTOSYNTHESIS PHYSICS MODEL ---
+        function computeBubbleRateBpm() {
+            // Apparatus must be fully assembled (Stage >= 3) and lamp must be ON
+            if (lab.stage < 3 || !lab.lampOn) return 0;
+
+            // Inverse-square light intensity normalized to 10cm = 1.0
+            const d = lab.lampDistanceCm;
+            const lightFactor = Math.pow(10 / d, 1.35); // Smooth realistic lab falloff (1.0 at 10cm -> 0.11 at 50cm)
+
+            // Dissolved CO2 factor: trace tap water CO2 (0.18) when 0g, saturating curve up to 3g
+            const co2Factor = lab.co2Grams === 0 ? 0.18 : (0.55 + (lab.co2Grams / (lab.co2Grams + 1.1)) * 0.65);
+
+            // Limiting factor interaction (Liebig's law smooth minimum)
+            const combined = Math.min(lightFactor * 1.15, co2Factor * 1.15) * 0.65 + (lightFactor * co2Factor) * 0.55;
+            return Math.max(2, Math.round(combined * 115)); // Up to ~120 bpm at 10cm + 3g NaHCO3
+        }
+
+        function updateTelemetry() {
+            const bpm = computeBubbleRateBpm();
+            document.getElementById('telLight').textContent = lab.lampOn ? `${lab.lampDistanceCm}cm ON` : 'OFF';
+            document.getElementById('telCo2').textContent = `${lab.co2Grams}g NaHCO₃`;
+            document.getElementById('telRate').textContent = `${bpm} bpm`;
+            document.getElementById('telGas').textContent = `${lab.gasCollectedMl.toFixed(1)} mL O₂`;
+
+            // Update limiting factor badge in sidebar
+            const badge = document.getElementById('limitingFactorBadge');
+            if (!lab.lampOn) {
+                badge.textContent = "Limiting: Darkness (Lamp OFF)";
+                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300";
+            } else if (lab.co2Grams === 0) {
+                badge.textContent = "Limiting: Low CO₂ (0g)";
+                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300";
+            } else if (lab.lampDistanceCm >= 35) {
+                badge.textContent = "Limiting: Light Distance";
+                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300";
+            } else {
+                badge.textContent = "Optimal Photosynthesis!";
+                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300";
+            }
+        }
+
+        // --- CONTINUOUS BUBBLE SPAWNER & GAS DISPLACEMENT LOOP ---
+        let bubbleAccumulator = 0;
+        let lastFrameTime = performance.now();
+
+        function simulationLoop(now) {
+            const dt = (now - lastFrameTime) / 1000;
+            lastFrameTime = now;
+
+            const bpm = computeBubbleRateBpm();
+            if (bpm > 0 && lab.stage >= 3) {
+                const bubblesPerSec = bpm / 60;
+                bubbleAccumulator += bubblesPerSec * dt;
+
+                while (bubbleAccumulator >= 1) {
+                    bubbleAccumulator -= 1;
+                    spawnOxygenBubble();
+                    if (lab.stopwatchRunning) {
+                        lab.countedBubbles++;
+                    }
+                    // Accumulate oxygen gas inside inverted test tube (up to 5.0 mL)
+                    if (lab.gasCollectedMl < lab.targetGasMl) {
+                        lab.gasCollectedMl = Math.min(lab.targetGasMl, lab.gasCollectedMl + 0.085);
+                        updateTubeGasDisplacement();
+                    }
+                }
+            }
+
+            if (lab.stopwatchRunning) {
+                lab.stopwatchSec += dt;
+                updateStopwatchUI();
+            }
+
+            updateTelemetry();
+            requestAnimationFrame(simulationLoop);
+        }
+        requestAnimationFrame(simulationLoop);
+
+        function spawnOxygenBubble() {
+            const layer = document.getElementById('bubbleLayer');
+            if (!layer) return;
+            const b = document.createElement('div');
+            b.className = 'o2-bubble';
+            const size = 4 + Math.random() * 3.5;
+            b.style.width = size + 'px';
+            b.style.height = size + 'px';
+            b.style.left = (46 + (Math.random() * 8 - 4)) + '%';
+            b.style.bottom = '46px';
+            b.style.setProperty('--rise-dist', '-148px');
+            b.style.setProperty('--rise-dur', '1.15s');
+            layer.appendChild(b);
+            playLabSound('bubble');
+            setTimeout(() => b.remove(), 1200);
+        }
+
+        function updateTubeGasDisplacement() {
+            const gasEl = document.getElementById('tubeGasPocket');
+            if (!gasEl) return;
+            const pct = Math.min(54, (lab.gasCollectedMl / lab.targetGasMl) * 54);
+            gasEl.style.height = `${pct}%`;
+
+            // Unlock Stage 4 once 5.0 mL of Oxygen gas has displaced the water!
+            if (lab.gasCollectedMl >= lab.targetGasMl && lab.stage === 3) {
+                lab.stage = 4;
+                lab.subStep = 'light_splint';
+                playLabSound('success');
+                updateUI();
+            }
+        }
+
+        // --- LAMP & CO2 CONTROLS ---
+        function toggleLampPower() {
+            if (lab.stage < 2) {
+                setBanner(`⚠️ Finish assembling the underwater apparatus on the bench mat first, then switch on the lamp!`);
+                return;
+            }
+            lab.lampOn = !lab.lampOn;
+            playLabSound('switch');
+            const bulb = document.getElementById('lampBulbGlow');
+            const btn = document.getElementById('lampPowerBtn');
+            const cone = document.getElementById('lampLightCone');
+
+            if (lab.lampOn) {
+                bulb.className = "w-8 h-8 rounded-full bg-amber-300 border-2 border-white flex items-center justify-center text-base shadow-[0_0_24px_#fcd34d] scale-110 transition-all";
+                btn.textContent = "ON";
+                btn.className = "px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-extrabold transition cursor-pointer";
+                cone.classList.remove('hidden');
+                updateLampBeamOpacity();
+            } else {
+                bulb.className = "w-8 h-8 rounded-full bg-slate-700 border-2 border-slate-500 flex items-center justify-center text-base transition-all";
+                btn.textContent = "OFF";
+                btn.className = "px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-extrabold border border-slate-500 transition cursor-pointer";
+                cone.classList.add('hidden');
+            }
+            updateTelemetry();
+        }
+
+        function setLampDistance(val) {
+            lab.lampDistanceCm = Number(val);
+            document.getElementById('lampDistTag').textContent = `${lab.lampDistanceCm} cm`;
+            // Map 50cm -> 18% left, 10cm -> 76% left along ruler track
+            const leftPct = 18 + ((50 - lab.lampDistanceCm) / 40) * 58;
+            document.getElementById('slidingLamp').style.left = `${leftPct}%`;
+            updateLampBeamOpacity();
+            updateTelemetry();
+        }
+
+        function updateLampBeamOpacity() {
+            const cone = document.getElementById('lampLightCone');
+            const op = Math.max(0.2, 0.85 - ((lab.lampDistanceCm - 10) / 40) * 0.6);
+            cone.style.setProperty('--beam-opacity', op.toFixed(2));
+        }
+
+        function adjustBakingSoda(delta) {
+            if (lab.stage < 2) return;
+            const next = Math.min(3, Math.max(0, lab.co2Grams + delta));
+            if (next === lab.co2Grams) return;
+            lab.co2Grams = next;
+            document.getElementById('co2GramVal').textContent = `${lab.co2Grams}g`;
+            document.getElementById('scoopCountTag').textContent = `${lab.co2Grams}g dissolved`;
+
+            if (delta > 0) {
+                spawnDissolvingFizz();
+                playLabSound('fizz');
+            }
+            if (lab.stage === 2 && lab.subStep === 'add_co2' && lab.co2Grams >= 1) {
+                lab.stage = 3;
+                lab.subStep = 'measure_rate';
+                updateUI();
+            }
+            updateTelemetry();
+        }
+
+        function spawnDissolvingFizz() {
+            const fizzLayer = document.getElementById('fizzLayer');
+            if (!fizzLayer) return;
+            for (let i = 0; i < 18; i++) {
+                const g = document.createElement('div');
+                g.className = 'nahco3-grain';
+                g.style.left = (15 + Math.random() * 70) + '%';
+                g.style.top = (6 + Math.random() * 14) + 'px';
+                g.style.animationDelay = (Math.random() * 0.25) + 's';
+                fizzLayer.appendChild(g);
+                setTimeout(() => g.remove(), 1100);
+            }
+        }
+
+        // --- STOPWATCH & DATA LOGGER ---
+        function toggleStopwatch() {
+            lab.stopwatchRunning = !lab.stopwatchRunning;
+            const btn = document.getElementById('swStartBtn');
+            btn.textContent = lab.stopwatchRunning ? 'Pause' : 'Start';
+            btn.className = lab.stopwatchRunning
+                ? "py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] cursor-pointer"
+                : "py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer";
+        }
+
+        function resetStopwatch() {
+            lab.stopwatchRunning = false;
+            lab.stopwatchSec = 0;
+            lab.countedBubbles = 0;
+            const btn = document.getElementById('swStartBtn');
+            btn.textContent = 'Start';
+            btn.className = "py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer";
+            updateStopwatchUI();
+        }
+
+        function updateStopwatchUI() {
+            const mins = Math.floor(lab.stopwatchSec / 60);
+            const secs = (lab.stopwatchSec % 60).toFixed(1);
+            document.getElementById('stopwatchTime').textContent = `${String(mins).padStart(2, '0')}:${secs.padStart(4, '0')}`;
+            document.getElementById('countedBubblesVal').textContent = lab.countedBubbles;
+            const estBpm = lab.stopwatchSec > 0.5 ? Math.round((lab.countedBubbles / lab.stopwatchSec) * 60) : computeBubbleRateBpm();
+            document.getElementById('measuredBpmVal').textContent = `${estBpm} bpm`;
+        }
+
+        function fastForward15Sec() {
+            if (lab.stage < 3) return;
+            if (!lab.lampOn) toggleLampPower();
+            const bpm = computeBubbleRateBpm();
+            const addedBubbles = Math.max(1, Math.round((bpm / 60) * 15));
+            lab.stopwatchSec += 15;
+            lab.countedBubbles += addedBubbles;
+            lab.gasCollectedMl = Math.min(lab.targetGasMl, lab.gasCollectedMl + addedBubbles * 0.14);
+
+            for (let i = 0; i < 6; i++) setTimeout(spawnOxygenBubble, i * 90);
+            updateStopwatchUI();
+            updateTubeGasDisplacement();
+            updateTelemetry();
+            playLabSound('switch');
+        }
+
+        function logTrialData() {
+            const bpm = computeBubbleRateBpm();
+            lab.trials.push({ dist: lab.lampDistanceCm, co2: lab.co2Grams, bpm });
+            renderTrialsAndGraph();
+            playLabSound('drop');
+        }
+
+        function renderTrialsAndGraph() {
+            const tbody = document.getElementById('dataTableBody');
+            tbody.innerHTML = lab.trials.map(t => `
+                <tr>
+                    <td class="px-2 py-1">${t.dist} cm</td>
+                    <td class="px-2 py-1">${t.co2}g</td>
+                    <td class="px-2 py-1 text-teal-300 font-bold">${t.bpm}</td>
+                </tr>
+            `).join('');
+
+            // Sort points by distance (10cm -> 50cm) for clean SVG curve
+            const sorted = [...lab.trials].sort((a, b) => a.dist - b.dist);
+            const pts = sorted.map(t => {
+                const x = 32 + ((t.dist - 10) / 40) * 268;
+                const y = 74 - (Math.min(120, t.bpm) / 120) * 64;
+                return { x, y };
+            });
+
+            document.getElementById('graphPolyline').setAttribute('points', pts.map(p => `${p.x},${p.y}`).join(' '));
+            document.getElementById('graphDots').innerHTML = pts.map(p =>
+                `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#2dd4bf" stroke="#0f172a" stroke-width="1.2"/>`
+            ).join('');
+        }
+
+        // --- UNIFIED POINTER/TOUCH DRAG-AND-DROP ENGINE ---
+        let activeDrag = null;
+        let dragKind = null;
+        let startX = 0, startY = 0;
+
+        document.addEventListener('pointerdown', (e) => {
+            if (lab.isBusy) return;
+            const target = e.target.closest('[data-active-drag="true"]');
+            if (!target) return;
+
+            e.preventDefault();
+            activeDrag = target;
+            dragKind = target.getAttribute('data-draggable');
+            startX = e.clientX;
+            startY = e.clientY;
+
+            activeDrag.classList.add('is-dragging');
+            activeDrag.setPointerCapture(e.pointerId);
+            playLabSound('grab', e.clientX, e.clientY);
+        });
+
+        document.addEventListener('pointermove', (e) => {
+            if (!activeDrag) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            activeDrag.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+
+            const zone = getDropTarget(dragKind, e.clientX, e.clientY);
+            document.querySelectorAll('.drop-target-hover').forEach(el => el.classList.remove('drop-target-hover'));
+            if (zone) zone.classList.add('drop-target-hover');
+        });
+
+        document.addEventListener('pointerup', (e) => {
+            if (!activeDrag) return;
+            const zone = getDropTarget(dragKind, e.clientX, e.clientY);
+            activeDrag.classList.remove('is-dragging');
+            activeDrag.style.transform = '';
+            document.querySelectorAll('.drop-target-hover').forEach(el => el.classList.remove('drop-target-hover'));
+
+            const kind = dragKind;
+            activeDrag = null;
+            dragKind = null;
+
+            if (zone) handleDropAction(kind, e.clientX, e.clientY);
+        });
+
+        function isInsideZone(x, y, el) {
+            if (!el) return false;
+            const r = el.getBoundingClientRect();
+            const pad = 28;
+            return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+        }
+
+        function getDropTarget(kind, x, y) {
+            const matZone = document.getElementById('workbenchMatZone');
+            const burnerZone = document.getElementById('burnerDropZone');
+
+            if (['beaker', 'pitcher', 'elodea', 'funnel', 'testTube', 'bakingSoda'].includes(kind)) {
+                return isInsideZone(x, y, matZone) ? matZone : null;
+            }
+            if (kind === 'splint' && lab.stage === 4) {
+                if (lab.subStep === 'light_splint') return isInsideZone(x, y, burnerZone) ? burnerZone : null;
+                if (lab.subStep === 'test_oxygen') return isInsideZone(x, y, matZone) ? matZone : null;
+            }
+            return null;
+        }
+
+        function handleDropAction(kind, x, y) {
+            // Stage 1A: Place Beaker on Workbench Mat
+            if (kind === 'beaker' && lab.stage === 1 && lab.subStep === 'place_beaker') {
+                const beaker = document.getElementById('mainBeaker');
+                document.getElementById('matPlaceholder').classList.add('hidden');
+                document.getElementById('beakerShelfLabel').classList.add('hidden');
+                document.getElementById('beakerStandSlot').appendChild(beaker);
+                lab.subStep = 'fill_water';
+                playLabSound('drop', x, y);
+                updateUI();
+            }
+            // Stage 1B: Pour Water from Pitcher into Beaker
+            else if (kind === 'pitcher' && lab.stage === 1 && lab.subStep === 'fill_water') {
+                document.getElementById('beakerWaterFill').style.height = '84%';
+                lab.subStep = 'add_elodea';
+                playLabSound('pour', x, y);
+                updateUI();
+            }
+            // Stage 1C: Submerge Elodea Plant Sprig at Bottom of Beaker
+            else if (kind === 'elodea' && lab.stage === 1 && lab.subStep === 'add_elodea') {
+                const elodea = document.getElementById('elodeaItem');
+                document.getElementById('elodeaLabel').classList.add('hidden');
+                document.getElementById('elodeaInBeakerSlot').appendChild(elodea);
+                lab.subStep = 'add_funnel';
+                playLabSound('drop', x, y);
+                updateUI();
+            }
+            // Stage 1D: Place Inverted Glass Funnel over Elodea
+            else if (kind === 'funnel' && lab.stage === 1 && lab.subStep === 'add_funnel') {
+                const funnel = document.getElementById('funnelItem');
+                document.getElementById('funnelLabel').classList.add('hidden');
+                document.getElementById('funnelInBeakerSlot').appendChild(funnel);
+                lab.subStep = 'add_tube';
+                playLabSound('drop', x, y);
+                updateUI();
+            }
+            // Stage 1E: Place Water-Filled Inverted Test Tube onto Funnel Stem
+            else if (kind === 'testTube' && lab.stage === 1 && lab.subStep === 'add_tube') {
+                const tube = document.getElementById('testTubeItem');
+                document.getElementById('testTubeLabel').classList.add('hidden');
+                document.getElementById('tubeOnFunnelSlot').appendChild(tube);
+                lab.stage = 2;
+                lab.subStep = 'add_co2';
+                playLabSound('drop', x, y);
+                updateUI();
+            }
+            // Stage 2: Dissolve Baking Soda (NaHCO3) Scoop into Beaker
+            else if (kind === 'bakingSoda' && lab.stage >= 2) {
+                adjustBakingSoda(1);
+            }
+            // Stage 4A: Light Wooden Splint on Burner -> Glowing Red Ember
+            else if (kind === 'splint' && lab.stage === 4 && lab.subStep === 'light_splint') {
+                lab.splintLitEmber = true;
+                document.getElementById('splintTipUnlit').classList.add('hidden');
+                document.getElementById('splintTipEmber').classList.remove('hidden');
+                document.getElementById('splintLabel').textContent = 'Glowing Ember!';
+                document.getElementById('splintLabel').className = 'mt-1 text-[10px] font-extrabold text-orange-400';
+                lab.subStep = 'test_oxygen';
+                playLabSound('ember', x, y);
+                updateUI();
+            }
+            // Stage 4B: Insert Glowing Splint into Trapped Oxygen Gas -> Bright Flame Relight!
+            else if (kind === 'splint' && lab.stage === 4 && lab.subStep === 'test_oxygen') {
+                lab.splintRelitSuccess = true;
+                document.getElementById('splintTipEmber').classList.add('hidden');
+                document.getElementById('splintTipRelitFlame').classList.remove('hidden');
+                document.getElementById('splintLabel').textContent = 'REIGNITED! (O₂)';
+                document.getElementById('splintLabel').className = 'mt-1 text-[10px] font-extrabold text-yellow-300';
+                playLabSound('whoosh', x, y);
+
+                setBanner(`💥 <strong>POP / WHOOSH!</strong> The glowing ember burst back into a bright flame—proving the trapped gas is pure <strong>Oxygen (O₂)</strong>!`);
+                lab.stage = 5;
+                lab.subStep = 'quiz_ready';
+                updateUI();
+
+                setTimeout(() => {
+                    document.getElementById('quizModal').classList.remove('hidden');
+                }, 1500);
+            }
+        }
+
+        // --- ACCESSIBLE 1-CLICK QUICK STEP HELPER ---
+        function triggerQuickAction() {
+            if (lab.stage === 1) {
+                if (lab.subStep === 'place_beaker') handleDropAction('beaker');
+                else if (lab.subStep === 'fill_water') handleDropAction('pitcher');
+                else if (lab.subStep === 'add_elodea') handleDropAction('elodea');
+                else if (lab.subStep === 'add_funnel') handleDropAction('funnel');
+                else if (lab.subStep === 'add_tube') handleDropAction('testTube');
+            } else if (lab.stage === 2) {
+                adjustBakingSoda(1);
+            } else if (lab.stage === 3) {
+                fastForward15Sec();
+            } else if (lab.stage === 4) {
+                if (lab.subStep === 'light_splint') handleDropAction('splint');
+                else if (lab.subStep === 'test_oxygen') handleDropAction('splint');
+            } else if (lab.stage === 5) {
+                document.getElementById('quizModal').classList.remove('hidden');
+            }
+        }
+
+        // --- UI & NOTEBOOK SYNCHRONIZATION ---
+        function setBanner(html) {
+            document.getElementById('bannerPrompt').innerHTML = html;
+        }
+
+        function updateUI() {
+            document.getElementById('stageBadge').textContent = `Stage ${lab.stage} of 5`;
+            const pct = Math.min(100, (lab.stage - 1) * 22 + 14);
+            document.getElementById('progressBar').style.width = `${pct}%`;
+
+            // Render 5-Stage Notebook Checklist
+            document.getElementById('stageChecklist').innerHTML = STAGE_DEFS.map(st => {
+                const done = st.id < lab.stage || (st.id === 5 && lab.subStep === 'quiz_done');
+                const active = st.id === lab.stage && !done;
+                const cls = done
+                    ? "bg-emerald-950/35 border-emerald-500/40 text-emerald-200"
+                    : active
+                        ? "bg-teal-950/55 border-teal-400/70 text-white shadow-md"
+                        : "bg-slate-800/40 border-slate-800 text-slate-400 opacity-70";
+                return `
+                    <div class="p-2.5 rounded-xl border transition-all ${cls}">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold">${st.title}</span>
+                            <span class="text-xs">${done ? '✅' : active ? '🔵' : '⚪'}</span>
+                        </div>
+                        <p class="text-[11px] mt-0.5 opacity-90 leading-snug">${st.short}</p>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('whyExplanationText').textContent = STAGE_DEFS[lab.stage - 1].why;
+
+            // Show/Hide Controls & Stage 4 Splint Station
+            const controlsBox = document.getElementById('experimentControlsBox');
+            if (lab.stage >= 2) controlsBox.classList.remove('hidden');
+            else controlsBox.classList.add('hidden');
+
+            const splintStation = document.getElementById('splintTestStation');
+            if (lab.stage >= 4) splintStation.classList.remove('hidden');
+            else splintStation.classList.add('hidden');
+
+            // Reset Drag Attributes & Drop Outlines
+            document.querySelectorAll('[data-draggable]').forEach(el => el.removeAttribute('data-active-drag'));
+            document.querySelectorAll('.drop-target-glow').forEach(el => el.classList.remove('drop-target-glow'));
+
+            const matZone = document.getElementById('workbenchMatZone');
+            const burnerZone = document.getElementById('burnerDropZone');
+            const qLabel = document.getElementById('quickStepLabel');
+
+            if (lab.stage === 1) {
+                matZone.classList.add('drop-target-glow');
+                if (lab.subStep === 'place_beaker') {
+                    document.getElementById('mainBeaker').setAttribute('data-active-drag', 'true');
+                    setBanner(`Stage 1A: Drag the <strong class="text-sky-300">Large Glass Beaker</strong> onto the central <strong class="text-amber-300">Workbench Mat</strong>.`);
+                    qLabel.textContent = "Place Beaker on Mat";
+                } else if (lab.subStep === 'fill_water') {
+                    document.getElementById('pitcherItem').setAttribute('data-active-drag', 'true');
+                    setBanner(`Stage 1B: Drag the <strong class="text-sky-300">Water Pitcher</strong> over the beaker to fill it with water.`);
+                    qLabel.textContent = "Fill Beaker with Water";
+                } else if (lab.subStep === 'add_elodea') {
+                    document.getElementById('elodeaItem').setAttribute('data-active-drag', 'true');
+                    setBanner(`Stage 1C: Drag the <strong class="text-emerald-300">Elodea Water Plant</strong> into the beaker of water.`);
+                    qLabel.textContent = "Submerge Elodea Plant";
+                } else if (lab.subStep === 'add_funnel') {
+                    document.getElementById('funnelItem').setAttribute('data-active-drag', 'true');
+                    setBanner(`Stage 1D: Drag the <strong class="text-sky-200">Inverted Glass Funnel</strong> over the Elodea sprig.`);
+                    qLabel.textContent = "Place Inverted Funnel";
+                } else if (lab.subStep === 'add_tube') {
+                    document.getElementById('testTubeItem').setAttribute('data-active-drag', 'true');
+                    setBanner(`Stage 1E: Drag the <strong class="text-sky-300">Water-Filled Test Tube</strong> onto the funnel stem.`);
+                    qLabel.textContent = "Invert Water-Filled Tube";
+                }
+            } else if (lab.stage === 2) {
+                document.getElementById('bakingSodaItem').setAttribute('data-active-drag', 'true');
+                matZone.classList.add('drop-target-glow');
+                setBanner(`Stage 2: Drag <strong class="text-white">Baking Soda (NaHCO₃)</strong> over the beaker (or click <strong>+</strong> in the notebook) to dissolve CO₂!`);
+                qLabel.textContent = "Dissolve 1g Baking Soda (CO₂)";
+            } else if (lab.stage === 3) {
+                document.getElementById('bakingSodaItem').setAttribute('data-active-drag', 'true');
+                setBanner(`Stage 3: Switch the <strong class="text-amber-300">Bench Lamp ON</strong>, slide along the ruler, log bubble rates, and collect <strong>5.0 mL O₂</strong>!`);
+                qLabel.textContent = "⏩ Fast-Forward 15s Bubble Count";
+            } else if (lab.stage === 4) {
+                document.getElementById('woodenSplint').setAttribute('data-active-drag', 'true');
+                if (lab.subStep === 'light_splint') {
+                    burnerZone.classList.add('drop-target-glow');
+                    setBanner(`Stage 4A: 5.0 mL of gas collected! Drag the <strong class="text-amber-300">Wooden Splint</strong> to the <strong class="text-sky-300">Burner</strong> to create a glowing ember.`);
+                    qLabel.textContent = "Light Splint on Burner";
+                } else if (lab.subStep === 'test_oxygen') {
+                    matZone.classList.add('drop-target-glow');
+                    setBanner(`Stage 4B: Drag the <strong class="text-orange-400">Glowing Splint Ember</strong> into the <strong class="text-amber-200">Test Tube</strong> to test for Oxygen!`);
+                    qLabel.textContent = "Insert Glowing Splint into Tube";
+                }
+            } else if (lab.stage === 5) {
+                qLabel.textContent = "Open Stage 5 Mastery Quiz";
+            }
+        }
+
+        // --- QUIZ MODAL HANDLERS ---
+        function closeQuizModal() {
+            document.getElementById('quizModal').classList.add('hidden');
+        }
+
+        function checkQuiz(qNum, btn, isCorrect) {
+            const box = document.getElementById(`q${qNum}Choices`);
+            const msg = document.getElementById(`q${qNum}Msg`);
+            box.querySelectorAll('button').forEach(b => {
+                b.classList.remove('border-emerald-500', 'bg-emerald-950/60', 'border-rose-500', 'bg-rose-950/60');
+            });
+
+            msg.classList.remove('hidden');
+            if (isCorrect) {
+                btn.classList.add('border-emerald-500', 'bg-emerald-950/60');
+                msg.className = "mt-1.5 text-[11px] font-bold text-emerald-400";
+                msg.textContent = "✅ Correct! Excellent scientific analysis.";
+                lab.quizSolved[qNum] = true;
+                playLabSound('success');
+            } else {
+                btn.classList.add('border-rose-500', 'bg-rose-950/60');
+                msg.className = "mt-1.5 text-[11px] font-bold text-rose-400";
+                msg.textContent = "❌ Not quite — think about the experiment results and try again!";
+            }
+
+            if (lab.quizSolved[1] && lab.quizSolved[2] && lab.quizSolved[3]) {
+                lab.subStep = 'quiz_done';
+                document.getElementById('certificateBanner').classList.remove('hidden');
+                updateUI();
+            }
+        }
+
+        // --- FULL RESET LAB ---
+        function resetLab() {
+            closeQuizModal();
+            resetStopwatch();
+
+            lab.stage = 1;
+            lab.subStep = 'place_beaker';
+            lab.co2Grams = 0;
+            lab.lampOn = false;
+            lab.lampDistanceCm = 30;
+            lab.gasCollectedMl = 0;
+            lab.splintLitEmber = false;
+            lab.splintRelitSuccess = false;
+            lab.trials = [];
+            lab.quizSolved = { 1: false, 2: false, 3: false };
+
+            // Return Beaker to Apparatus Shelf
+            const beaker = document.getElementById('mainBeaker');
+            const shelfWrap = document.getElementById('beakerShelfWrap');
+            const shelfLabel = document.getElementById('beakerShelfLabel');
+            shelfWrap.insertBefore(beaker, shelfLabel);
+            shelfLabel.classList.remove('hidden');
+            document.getElementById('matPlaceholder').classList.remove('hidden');
+            document.getElementById('beakerWaterFill').style.height = '0%';
+
+            // Return Elodea, Funnel, Test Tube back to right shelf column
+            const rightCol = document.querySelector('#apparatusShelf > div:nth-child(2)');
+            const sodaItem = document.getElementById('bakingSodaItem');
+
+            const elodea = document.getElementById('elodeaItem');
+            document.getElementById('elodeaLabel').classList.remove('hidden');
+            rightCol.insertBefore(elodea, sodaItem);
+
+            const funnel = document.getElementById('funnelItem');
+            document.getElementById('funnelLabel').classList.remove('hidden');
+            rightCol.insertBefore(funnel, sodaItem);
+
+            const tube = document.getElementById('testTubeItem');
+            document.getElementById('testTubeLabel').classList.remove('hidden');
+            rightCol.insertBefore(tube, sodaItem);
+            document.getElementById('tubeGasPocket').style.height = '0%';
+
+            // Reset CO2 & Lamp
+            document.getElementById('co2GramVal').textContent = '0g';
+            document.getElementById('scoopCountTag').textContent = '0g dissolved';
+            document.getElementById('lampDistanceSlider').value = 30;
+            setLampDistance(30);
+
+            document.getElementById('lampBulbGlow').className = "w-8 h-8 rounded-full bg-slate-700 border-2 border-slate-500 flex items-center justify-center text-base transition-all";
+            document.getElementById('lampPowerBtn').textContent = "OFF";
+            document.getElementById('lampPowerBtn').className = "px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-extrabold border border-slate-500 transition cursor-pointer";
+            document.getElementById('lampLightCone').classList.add('hidden');
+
+            // Reset Splint & Quiz
+            document.getElementById('splintTipUnlit').classList.remove('hidden');
+            document.getElementById('splintTipEmber').classList.add('hidden');
+            document.getElementById('splintTipRelitFlame').classList.add('hidden');
+            document.getElementById('splintLabel').textContent = 'Wooden Splint';
+            document.getElementById('splintLabel').className = 'mt-1 text-[10px] font-bold text-amber-200';
+            document.getElementById('certificateBanner').classList.add('hidden');
+
+            [1, 2, 3].forEach(n => {
+                document.getElementById(`q${n}Msg`).classList.add('hidden');
+                document.querySelectorAll(`#q${n}Choices button`).forEach(b => {
+                    b.classList.remove('border-emerald-500', 'bg-emerald-950/60', 'border-rose-500', 'bg-rose-950/60');
+                });
+            });
+
+            renderTrialsAndGraph();
+            updateTelemetry();
+            updateUI();
+        }
+
+        // Initialize Lab on Window Load
+        window.onload = function() {
+            setLampDistance(30);
+            updateTelemetry();
+            updateUI();
+        };
+    </script>
+</body>
+</html>
